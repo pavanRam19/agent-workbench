@@ -1,0 +1,21 @@
+{
+  "name": "__PROJECT_NAME__",
+  "title": "__DISPLAY_NAME__",
+  "kind": "node",
+  "summary": "__DISPLAY_NAME__: describe the goal in one line.",
+  "status": "experimental",
+  "tags": [],
+  "stack": "TypeScript, Node.js 22+",
+  "model_providers": [],
+  "commands": {
+    "setup": "npm install",
+    "typecheck": "npm run typecheck",
+    "test": "npm test"
+  },
+  "live_cost_notes": "No live model calls yet.",
+  "docs": {
+    "readme": "README.md",
+    "docs": "docs/README.md"
+  },
+  "last_reviewed": "__TODAY__"
+}

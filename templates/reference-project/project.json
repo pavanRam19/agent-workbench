@@ -1,0 +1,17 @@
+{
+  "name": "__PROJECT_NAME__",
+  "title": "__DISPLAY_NAME__",
+  "kind": "reference",
+  "summary": "__DISPLAY_NAME__: describe the collection in one line.",
+  "status": "experimental",
+  "tags": [],
+  "stack": "Markdown references and prompts",
+  "model_providers": [],
+  "commands": {},
+  "live_cost_notes": "None; no executable code.",
+  "docs": {
+    "readme": "README.md",
+    "docs": "docs/README.md"
+  },
+  "last_reviewed": "__TODAY__"
+}

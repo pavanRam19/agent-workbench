@@ -1,0 +1,13 @@
+# Local credentials
+.env
+.env.*
+!.env.example
+
+# Dependencies and build output
+node_modules/
+/dist/
+/coverage/
+
+# Local plans and generated artifacts
+/docs/plan/
+/outputs/

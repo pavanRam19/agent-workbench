@@ -1,0 +1,22 @@
+{
+  "name": "__PROJECT_NAME__",
+  "title": "__DISPLAY_NAME__",
+  "kind": "python",
+  "summary": "__DISPLAY_NAME__: describe the goal in one line.",
+  "status": "experimental",
+  "tags": [],
+  "stack": "Python 3.11+",
+  "model_providers": [],
+  "commands": {
+    "setup": "uv sync",
+    "lint": "uv run ruff check . && uv run ruff format --check .",
+    "typecheck": "uv run basedpyright",
+    "test": "uv run pytest -q"
+  },
+  "live_cost_notes": "No live model calls yet.",
+  "docs": {
+    "readme": "README.md",
+    "docs": "docs/README.md"
+  },
+  "last_reviewed": "__TODAY__"
+}

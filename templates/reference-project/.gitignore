@@ -1,0 +1,5 @@
+# Local credentials and plans
+.env
+.env.*
+!.env.example
+/docs/plan/
