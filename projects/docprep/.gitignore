@@ -1,0 +1,20 @@
+# Local credentials and environments
+.env
+.env.*
+!.env.example
+.venv/
+
+# Local plans and generated artifacts
+/docs/plan/
+/outputs/
+/samples/generated/
+
+# Python build and test artifacts
+__pycache__/
+*.py[cod]
+*.egg-info/
+/dist/
+/build/
+.pytest_cache/
+.coverage
+htmlcov/

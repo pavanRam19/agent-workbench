@@ -1,0 +1,69 @@
+# Configuration draft for future implementation; no runtime loader exists yet.
+default_profile: openrouter_free
+worker_profile: null
+
+profiles:
+  openrouter_free:
+    name: openrouter_free
+    base_url: https://openrouter.ai/api/v1
+    model: auto_free_tools
+    api_key_env: OPENROUTER_API_KEY
+    rpm: 20
+    rpd: 50
+    parallel_tool_calls: true
+  openrouter_paid:
+    name: openrouter_paid
+    base_url: https://openrouter.ai/api/v1
+    model: null
+    api_key_env: OPENROUTER_API_KEY
+    parallel_tool_calls: true
+  groq_free:
+    name: groq_free
+    base_url: https://api.groq.com/openai/v1
+    model: openai/gpt-oss-120b
+    api_key_env: GROQ_API_KEY
+    rpm: 10
+    rpd: 100
+    tpm: 8000
+    parallel_tool_calls: false
+  groq_dev:
+    name: groq_dev
+    base_url: https://api.groq.com/openai/v1
+    model: openai/gpt-oss-120b
+    api_key_env: GROQ_API_KEY
+    parallel_tool_calls: false
+    price_in: 0.33
+    price_out: 0.71
+  ollama:
+    name: ollama
+    base_url: http://localhost:11434/v1
+    model: null
+    api_key_env: null
+    parallel_tool_calls: true
+  llamacpp:
+    name: llamacpp
+    base_url: http://localhost:8080/v1
+    model: null
+    api_key_env: null
+    parallel_tool_calls: true
+  lmstudio:
+    name: lmstudio
+    base_url: http://localhost:1234/v1
+    model: null
+    api_key_env: null
+    parallel_tool_calls: true
+
+thresholds:
+  min_chars: 200
+  near_dup_auto: 0.90
+  near_dup_review: 0.80
+  scanned_chars_per_page: 50
+  replacement_ratio: 0.01
+  alpha_word_ratio: 0.5
+
+chunking:
+  target_tokens: 500
+  overlap_tokens: 50
+
+languages: [en]
+topic_list: []

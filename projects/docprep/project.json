@@ -1,0 +1,25 @@
+{
+  "name": "docprep",
+  "title": "DocPrep",
+  "kind": "python",
+  "summary": "Prepare clean, deduplicated, source-grounded documents for downstream RAG.",
+  "status": "experimental",
+  "tags": ["rag", "data-preparation", "tool-calling"],
+  "stack": "Python 3.11+; hand-written OpenAI-compatible agent loop (planned)",
+  "model_providers": ["openrouter", "groq", "ollama"],
+  "commands": {
+    "setup": "uv sync --locked",
+    "lint": "uv run ruff check . && uv run ruff format --check .",
+    "typecheck": "uv run basedpyright",
+    "test": "uv run pytest -q"
+  },
+  "live_cost_notes": "No live calls implemented. Future runs send document text to the selected provider; free tiers are rate-limited and paid profiles bill per token. Live runs need approval and a budget.",
+  "docs": {
+    "readme": "README.md",
+    "docs": "docs/README.md",
+    "architecture": "docs/architecture.md",
+    "roadmap": "docs/roadmap.md",
+    "dependencies": "docs/dependencies.md"
+  },
+  "last_reviewed": "2026-12-24"
+}

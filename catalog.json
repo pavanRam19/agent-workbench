@@ -1,0 +1,24 @@
+{
+  "projects": [
+    {
+      "name": "docprep",
+      "title": "DocPrep",
+      "kind": "python",
+      "status": "experimental",
+      "summary": "Prepare clean, deduplicated, source-grounded documents for downstream RAG.",
+      "stack": "Python 3.11+; hand-written OpenAI-compatible agent loop (planned)",
+      "tags": [
+        "rag",
+        "data-preparation",
+        "tool-calling"
+      ],
+      "commands": {
+        "setup": "uv sync --locked",
+        "lint": "uv run ruff check . && uv run ruff format --check .",
+        "typecheck": "uv run basedpyright",
+        "test": "uv run pytest -q"
+      },
+      "path": "projects/docprep"
+    }
+  ]
+}
