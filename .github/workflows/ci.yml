@@ -1,0 +1,150 @@
+name: ci
+
+# Runs on every pull request without path filters so required checks always
+# report. Require only the `ci-gate` job in branch protection.
+on:
+  pull_request:
+  merge_group:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  repo-checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.11"
+      - name: Tooling tests
+        run: python -m unittest discover -s tests -v
+      - name: Catalog is current
+        run: python scripts/catalog.py --check
+      - name: Relative links resolve
+        run: python scripts/check_links.py
+
+  select:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      projects: ${{ steps.select.outputs.projects }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: select
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
+        run: |
+          python3 - <<'PY'
+          import json, os, subprocess
+
+          catalog = json.load(open("catalog.json", encoding="utf-8"))["projects"]
+          kinds = {p["name"]: p["kind"] for p in catalog}
+          base = os.environ.get("BASE", "")
+          if not base:  # push or manual run: check everything
+              selected = set(kinds)
+          else:
+              raw = subprocess.check_output(
+                  ["git", "diff", "--no-renames", "--name-only", "-z", base, "HEAD"])
+              paths = [p.decode() for p in raw.split(b"\0") if p]
+              shared = any(not p.startswith("projects/") or p.count("/") < 2 for p in paths)
+              touched = {p.split("/")[1] for p in paths if p.startswith("projects/")}
+              selected = set(kinds) if shared else touched & kinds.keys()
+          # Reference projects have no code; repo-checks covers their links.
+          matrix = [{"project": n, "kind": kinds[n]} for n in sorted(selected)
+                    if kinds[n] in ("python", "node")]
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+              print("projects=" + json.dumps(matrix), file=out)
+          print("Selected:", matrix)
+          PY
+
+  project:
+    needs: select
+    if: ${{ needs.select.outputs.projects != '[]' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.select.outputs.projects) }}
+    name: ${{ matrix.project }} (${{ matrix.kind }})
+    defaults:
+      run:
+        working-directory: projects/${{ matrix.project }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - if: matrix.kind == 'python'
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          enable-cache: true
+          cache-dependency-glob: projects/${{ matrix.project }}/uv.lock
+      - if: matrix.kind == 'python'
+        name: Python checks
+        run: |
+          uv sync --locked
+          uv run ruff check .
+          uv run ruff format --check .
+          uv run basedpyright
+          uv run pytest -q --tb=short || {
+            code=$?
+            if [ "$code" -eq 5 ]; then
+              echo "::notice title=${{ matrix.project }}::No tests collected yet"
+            else
+              exit "$code"
+            fi
+          }
+
+      - if: matrix.kind == 'node'
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: projects/${{ matrix.project }}/package-lock.json
+      - if: matrix.kind == 'node'
+        name: Node checks
+        run: |
+          npm ci
+          npm run typecheck
+          npm test
+
+  ci-gate:
+    if: ${{ always() }}
+    needs: [repo-checks, select, project]
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    env:
+      REPO: ${{ needs.repo-checks.result }}
+      SELECT: ${{ needs.select.result }}
+      PROJECT: ${{ needs.project.result }}
+      PROJECTS: ${{ needs.select.outputs.projects }}
+    steps:
+      - run: |
+          echo "repo-checks=$REPO select=$SELECT project=$PROJECT projects=$PROJECTS"
+          test "$REPO" = success
+          test "$SELECT" = success
+          if [ "$PROJECTS" = '[]' ]; then
+            test "$PROJECT" = skipped
+          else
+            test "$PROJECT" = success
+          fi
+
+  # Live evaluations are not part of this workflow. When a project needs them,
+  # add a separate workflow_dispatch job on main behind a protected environment
+  # with its own secrets, timeout-minutes, and a provider-side spending cap.
+  # See docs/conventions/testing.md#live-evaluations.
