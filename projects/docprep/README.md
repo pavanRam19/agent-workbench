@@ -1,6 +1,6 @@
 # DocPrep
 
-**Status:** experimental. An agent whose model picks
+**Status:** An agent whose model picks
 typed tools to parse, clean, redact, deduplicate, chunk and publish a document
 collection, with a CLI, Python API and optional dashboard. Offline tests pass, and
 one live run with a free model met the acceptance targets on synthetic documents.
