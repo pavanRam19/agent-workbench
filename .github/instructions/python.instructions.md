@@ -13,7 +13,8 @@ what linters cannot check.
 - Inject model and HTTP clients (constructor or function parameter) so tests can
   pass fakes. Never create provider clients or read secrets at import time.
 - Read model IDs, limits, and paths from configuration, not literals. Load
-  secrets from the environment only.
+  secrets from the environment, or an explicitly selected local dotenv file
+  where the project's configuration contract permits it.
 - Give every network call a timeout and bounded retries. Cap agent loops
   (max steps, tokens, cost) and log usage per run.
 - Catch specific exceptions; never use bare or broad `except` without

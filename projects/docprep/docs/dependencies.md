@@ -7,16 +7,21 @@ no application runtime dependencies.
 
 | Group | Packages and purpose |
 | --- | --- |
-| Core runtime | Pydantic v2 (models), OpenAI SDK (compatible providers), Typer (future CLI) |
+| Core runtime | Pydantic v2, OpenAI SDK/HTTPX, Typer CLI, pinned in-process LiteLLM Router |
 | Core parsing | pdfplumber/pypdfium2 (PDF), trafilatura/beautifulsoup4 (HTML), charset-normalizer/ftfy (encoding/text repair) |
 | Core processing | datasketch (near duplicates), tiktoken (token counts) |
-| Core configuration | PyYAML, python-dotenv; required by the source plan's settings task |
-| `dashboard` extra | Streamlit; dashboard implementation is deferred |
+| Core configuration | PyYAML for explicit settings YAML, python-dotenv for opt-in local credential lookup |
+| `dashboard` extra | Streamlit queued dashboard |
 | `samples` extra | reportlab, Pillow, python-docx; synthetic fixture generation only |
-| `dev` group | pytest |
+| `dev` group | pytest/recording/cov, ruff, basedpyright |
 
 The sample extra includes python-docx to generate later-phase input fixtures.
 It does not indicate Phase 1 runtime DOCX support.
+
+Pydantic models and the settings loader are implemented using the existing
+dependencies. Packaged `src/docprep/defaults.yaml` supplies provider defaults;
+`docprep.yaml` is an explicitly selected override example. No provider or parsing
+dependency is invoked by the models/configuration tests.
 
 Sentence-transformers, chromadb, and lingua-language-detector are not included;
 add them when their respective phases begin. Pydantic Evals is also deferred
@@ -54,11 +59,33 @@ policy statement as a blanket certification of future dependency versions.
 
 ## Resolution review
 
-The lockfile resolves 85 packages across supported Python versions and optional
-groups. Packaging, installed-package import, and all-extra installation were
-validated on Windows with Python 3.13.5. The Python 3.11 environment could not
-be executed after sandbox restrictions changed; that runtime remains unverified
-in this validation.
+### Phase 1 routing addition (local resolution recorded)
+
+Phase 1 pins LiteLLM 1.80.16 (MIT package) for an in-process Router, not a
+proxy or agent framework. Its additional resolution includes aiohttp (Apache-2.0),
+Jinja2 (BSD), tokenizers/Hugging Face tooling (Apache-2.0), and their bundled
+components. The adapter requests zero Router/SDK retries, gates every actual wire send,
+disables callbacks, drops unsupported response fields, and never enables remote
+telemetry or downloads. PRODUCTION mode prevents LiteLLM's implicit DEV dotenv
+loading before import; scoped diagnostics prevent serializer warning leakage.
+Existing documented exceptions do not constitute approval of unknown bundled
+components. Local installed metadata and actual lock resolution must be recorded
+before claiming distribution review. Do not redistribute native binaries without
+their applicable notices.
+
+Local Phase 1 resolution was executed on Windows/Python 3.11.15: 115 resolved
+packages, 111 installed/audited with both extras. Installed metadata reports
+LiteLLM 1.80.16 MIT; aiohttp Apache-2.0 AND MIT; tokenizers and huggingface-hub
+Apache-2.0; Jinja2 and fastuuid BSD classifiers. This updates the local resolution
+record, not a complete native-bundle legal audit. The installed Router fake-HTTP
+tests exercise tool-call wire shape, 429, compatibility passes, redirects and
+scoped serializer diagnostics on fake HTTP. Distribution review and applicable notices remain
+required before redistributing native artifacts.
+
+The Phase 1 lockfile resolves 115 packages across supported Python versions and
+optional groups. The initial foundation record used Windows/Python 3.13.5.
+Current Phase 1 packaging, tests and installed commands use Python 3.11.15;
+this is not a compatibility guarantee for every supported future interpreter.
 
 Installed package metadata identified these exceptions:
 

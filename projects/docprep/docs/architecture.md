@@ -1,100 +1,94 @@
-# Intended architecture
+# Phase 0–1 architecture
 
-This architecture is not implemented yet. It adapts the supplied RAG Data Hygiene
-Agent plan to the name DocPrep and a project-local `src/docprep/` package.
+Implemented. Test and live results are in [evaluations.md](evaluations.md).
 
-## Collection workflow
+## Ownership and call flow
 
-A hand-written agent loop sends conversation history to an OpenAI-compatible
-model. It selects collection-level tools for scan, parse, clean, deduplicate,
-check, enrich, chunk, and export. Deterministic modules perform the bulk work.
-
-A workspace holds document state and a checklist. Every non-quarantined document
-must complete parse, clean, dedupe, check, and chunk before export. The agent may
-choose tool order only within stage prerequisites; export cannot bypass the gate.
-
-The intended Python boundary is `run_hygiene(RunRequest) -> RunResult`, shared by
-a future Typer CLI and separate Streamlit dashboard. A future router integration
-is deferred. Input/output records use Pydantic v2 models.
-
-## Planned module map
-
-Add modules as their implementations begin, not as empty scaffolding:
-
-| Area under `src/docprep/` | Responsibility |
-| --- | --- |
-| `models.py`, `config.py`, `errors.py` | Typed boundaries, settings, explicit failure types |
-| `agent/`, `tools/`, `llm.py`, `workspace.py` | Bounded loop, registry, providers, trace, stage gate |
-| `scan.py`, `parsing/` | Discovery and text/HTML/PDF extraction with quality signals |
-| `cleaning/`, `dedup/`, `checks/` | Offset-preserving edits, duplicate resolution, quality/redaction |
-| `enrich/`, `chunking/` | Metadata, source-only chunks, span validation |
-| `output/`, `evaluation/` | Exports, reports, sample scoring and later retrieval evaluation |
-| `api.py`, `cli.py` | Planned external interfaces |
-
-The future dashboard belongs under project-local `app/`; sample generation under
-`scripts/`. They are deliberately absent in this foundation.
-
-## Provenance and exports
-
-- Originals are never modified. Writes go only under the configured output
-  directory; input/output directories must be disjoint in both directions.
-- Every source reference carries identity, SHA-256, location information, and
-  exact extracted-text character spans. PDFs also carry page rectangles.
-- Cleaning maintains an edit log and offset mapping. Export must validate
-  `cleaned_text[chunk.clean_span.start:chunk.clean_span.end] == chunk.text`.
-  A mismatch raises a provenance error and stops export.
-- Chunk text remains source text. Model-generated summary/tags are separate
-  metadata with `generated=True` and the producing model.
-- Duplicate keep rules prefer the newest dated version, then the most complete
-  clean text. The retained document preserves all represented sources.
-- Ambiguous cases become structured review items; scanned PDFs become
-  `needs_ocr` quarantine entries. No judge or saved review decisions exist in v1.
-
-Planned output layout:
+`api.run_hygiene` resolves disjoint directories, validates request settings,
+acquires a single-writer lock and owns run logging/diagnostics. `agent.loop`
+sends code-owned instructions and sanitized history to an injected `ChatClient`
+or `llm.RoutedClient`. The model chooses actions; `tools.registry` validates
+arguments/rationales; `tools.corpus_tools` passes only stage parameters into
+`workspace.Workspace`. Deterministic code owns every invariant.
 
 ```text
-<output_dir>/
-  chunks.jsonl
-  documents.jsonl
-  review.jsonl
-  report.md
-  report.json
-  cleaned/
-  quarantine/
-  runs/
-  .state/             # Later incremental/resume support
+API → agent loop → typed registry → workspace → pure processing / I/O edges
+scan → parsed → cleaned → deduped → checked → chunked → export → finish
+                  pre-redaction      final redacted
+                  duplicate evidence  clean text
 ```
 
-Use project-local `outputs/` for local experiments; it is ignored by Git.
-Any custom output location needs equivalent artifact/privacy handling.
+Workspace mutations invalidate current publication. Reparse resets downstream
+artifacts and conservatively reverses collection-wide duplicate ownership.
+Quarantined sources do not need retrieval stages, but their reasons need evidence.
+Premature finish is recoverable; fatal provenance/publication integrity errors
+cannot be turned into tool success.
 
-## Defaults inherited from the source plan
+## Module map
 
-- Chunking: 500 tokens, 50-token overlap, `cl100k_base`.
-- Stable document IDs: first 16 SHA-256 hex characters of the input-relative
-  POSIX path; chunk IDs append a four-digit index.
-- Near duplicates: 128 MinHash permutations and five-word shingles; candidate
-  threshold 0.80, automatic resolution at 0.90, review between those values.
-- Quality: minimum 200 characters; scanned PDFs average fewer than 50 extracted
-  characters per page; extraction failure signals include replacement ratio
-  above 0.01 or alphabetic-word ratio below 0.5.
-- Execution: maximum 30 steps, stop after three consecutive tool errors,
-  HTTP timeout 20 seconds, and rate-limit retries honoring `Retry-After`.
+| Module/package under `src/docprep` | Contract |
+| --- | --- |
+| models/config/errors | Validated boundaries, explicit settings and failure classes |
+| scan/parsing | Stable relative identity, original hashes, Unicode extraction and PDF boxes |
+| cleaning/checks | Composed edit maps, boilerplate removal and shared privacy sanitizer |
+| dedup/enrich | MinHash sketches/direct shingle evidence and code-made metadata |
+| chunking | Contiguous token-bounded slicing and independent provenance validation |
+| workspace | Stage/artifact ownership, reviews and duplicate invalidation |
+| tools/agent | Typed tools, complete sanitized history and bounded public decision trace |
+| llm/logging | Budgeted Router adaptation and separate allowed-field operational records |
+| output/evaluation | Atomic immutable bundles and independent source/action set scoring |
+| api/cli/dashboard/samples | Shared public run boundary, installed commands, UI queue and fixtures |
+| agent/progress, dashboard_view | Sanitized display events, terminal lines, replay from saved traces, and dashboard view models |
 
-These are design defaults, not enforced behaviors in the foundation.
+## Source grounding
 
-## Trust boundaries
+Offsets are half-open Python Unicode character indices, not bytes/tokens. Each
+replacement maps to its whole original extracted interval; retained characters
+map to their own interval. Deletions leave real evidence gaps. `MappedText.validate`
+replays edits to detect mapping tampering. `validate_chunk` checks exact clean
+slices, hashes, IDs, token counts, source identity, mapped spans and PDF rectangles.
+PDF coordinates are top-left-origin points on 1-based pages.
 
-Document text, model outputs, and provider responses are untrusted. Document
-instructions must not become application instructions. Validate tool names,
-arguments, IDs, parser choices, and all exported spans.
+Chunk text never contains generated text or inserted parent headings. Heading
+paths are metadata. Near-duplicate represented sources have their own identities
+and hashes without fabricated equivalent spans.
 
-Every tool's schema includes `why`; remove it before tool execution and display
-it as an action rationale. Drop provider `reasoning` and `reasoning_content`
-fields entirely; do not persist or display them.
+Duplicate search uses NFKC/lowercase/whitespace-normalized pre-redaction text,
+128-permutation sketches and five-word shingles. Direct Jaccard is the final
+keeper gate: a similarity chain is not equivalence. Keeper recommendation is
+newest evidenced date, longest text, lexical path; filesystem mtime is irrelevant.
+Uninspected/ambiguous near duplicates stay active with review.
+An original-to-active-keeper ownership map prevents separately resolved AB/BC
+groups from implicitly dropping A via C. Each inherited original is verified
+directly against C; ambiguous originals are restored with review.
 
-Redact emails, phone numbers, secrets, and card-like numbers to `[EMAIL]`,
-`[PHONE]`, `[SECRET]`, and `[CARD]`. Names are not redacted by the source spec.
-Secrets are flagged, and API keys must never appear in reports or traces.
-Redaction alone does not guarantee a document is safe to send externally:
-authorize provider use and data handling explicitly.
+Both PDF parsers retain positional evidence; repeated marginal blocks across
+pages can be removed as boilerplate while composed maps retain deletion gaps.
+Rectangle and metadata evidence is copied into chunks, not shared with mutable
+parser records. Validation also checks the selected/pinned policy hard limit.
+HTML leaf blocks render descendants with explicit line-break and protected code
+whitespace handling; bold/inline adjacency never invents separators. Saved UI
+report, review and quarantine views follow the selected immutable generation on
+every rerun, not just the initial read-button interaction.
+
+## Publication
+
+The writer validates sources/chunks and builds a complete output-local staging
+bundle. Rename makes an immutable generation visible; atomic `current.json`
+replacement commits publication. An orphan generation is not current. Readers
+validate types/run identity/resolved containment and resolve once. Failures before
+commit preserve prior success; API paths never silently refer to that success.
+After commit, diagnostic errors explicitly report committed paths and warnings.
+This is not distributed coordination or power-loss durability.
+
+```text
+output/current.json
+output/exports/<run_id>/{chunks.jsonl,documents.jsonl,review.jsonl,report.json,
+                        report.md,manifest.json,cleaned/,quarantine/}
+output/runs/<run_id>.{json,log.jsonl}
+output/.state/                 # staging only, no resume promise
+```
+
+Privacy and routing details belong to [operations](operations.md); worked
+examples and extension guidance belong to [developer guide](developer-guide.md).
+The standalone endpoint checker remains separate and does not validate this loop.

@@ -2,24 +2,28 @@
   "name": "docprep",
   "title": "DocPrep",
   "kind": "python",
-  "summary": "Prepare clean, deduplicated, source-grounded documents for downstream RAG.",
+  "summary": "Prepare clean, deduplicated, source-grounded documents with guarded provider diagnostics and immutable review bundles for downstream RAG.",
   "status": "experimental",
   "tags": ["rag", "data-preparation", "tool-calling"],
-  "stack": "Python 3.11+; hand-written OpenAI-compatible agent loop (planned)",
-  "model_providers": ["openrouter", "groq", "ollama"],
+  "stack": "Python 3.11+; hand-written typed tool loop; in-process LiteLLM Router",
+  "model_providers": ["openrouter", "groq", "ollama", "llamacpp", "lmstudio"],
   "commands": {
     "setup": "uv sync --locked",
     "lint": "uv run ruff check . && uv run ruff format --check .",
     "typecheck": "uv run basedpyright",
-    "test": "uv run pytest -q"
+    "test": "uv run pytest -q --tb=short",
+    "eval": "uv run docprep probe --env-file .env --allow-hosted"
   },
-  "live_cost_notes": "No live calls implemented. Future runs send document text to the selected provider; free tiers are rate-limited and paid profiles bill per token. Live runs need approval and a budget.",
+  "live_cost_notes": "Live runs need explicit approval. A full run sends at most 30 requests (13 used in the passing run on 2026-12-25) and a probe at most 10. OpenRouter requests carry a zero-price ceiling; Groq relies on the user confirming a free-tier account. Synthetic documents only.",
   "docs": {
     "readme": "README.md",
     "docs": "docs/README.md",
     "architecture": "docs/architecture.md",
     "roadmap": "docs/roadmap.md",
-    "dependencies": "docs/dependencies.md"
+    "dependencies": "docs/dependencies.md",
+    "developer-guide": "docs/developer-guide.md",
+    "operations": "docs/operations.md",
+    "evaluations": "docs/evaluations.md"
   },
-  "last_reviewed": "2026-12-24"
+  "last_reviewed": "2026-12-25"
 }

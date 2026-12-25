@@ -1,10 +1,12 @@
 # Roadmap
 
-## Foundation in this repository
+## Current implementation
 
-The current scope is project structure, dependency manifests/lockfile, safe
-configuration examples, documentation, and scoped Copilot instructions.
-Only the Python package marker exists. No agent behavior is implemented.
+Phase 0–1 processing, typed tools, hand-written agent loop, in-process Router,
+immutable bundle publication, samples/scorer and CLI/API/optional UI are
+implemented and pass offline tests. The live acceptance test (AC21) passed once on
+synthetic documents; see [evaluations](evaluations.md). The standalone checker
+stays separate.
 
 ## Planned implementation phases
 
@@ -16,14 +18,14 @@ Only the Python package marker exists. No agent behavior is implemented.
 | 3 | DOCX, CSV/JSON mapping, language/staleness, generated metadata, larger documents |
 | 4 | Incremental manifests, resume, scale validation, additional dashboard views |
 
-The source assignment's intended delivery is Phases 0 and 1. This foundation
-does not claim either phase is complete.
+The approved delivery is Phases 0 and 1; full acceptance requires independent
+offline PASS and the separately authorized AC21 run, not just implemented code.
 
 Runtime inputs in Phase 1 are Markdown, TXT, HTML, and text-based PDFs. Later
 formats may appear in generated sample datasets without being supported parsers.
 Phase 2 model dependencies and downloads remain deferred.
 
-## Acceptance areas for future implementation
+## Acceptance areas under validation
 
 - Unreadable and empty files are reported/quarantined without losing the
   collection run; non-UTF-8 text decodes correctly.
@@ -42,4 +44,5 @@ Phase 2 model dependencies and downloads remain deferred.
 Choose generated enrichment strategy during its implementation. Decide whether
 retrieval evaluation should select chunking strategies automatically only after
 measuring results. OCR, contradiction detection, judge/conflict resolution, saved
-review decisions, and router contracts remain future work.
+review decisions remain future work. In-process quota counters do not coordinate
+other clients; distributed routing is deferred.

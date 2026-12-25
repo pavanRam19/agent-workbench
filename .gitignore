@@ -225,3 +225,6 @@ __marimo__/
 # Local intermediate plans
 /docs/plan/
 /projects/*/docs/plan/
+
+# Local DocPrep command reference
+/projects/docprep/commands.local.md

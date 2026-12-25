@@ -6,7 +6,7 @@ A growing collection of hands-on AI agent builds, workflows, and experiments.
 <!-- catalog:start -->
 | Project | Kind | Summary | Stack | Status |
 | --- | --- | --- | --- | --- |
-| [DocPrep](projects/docprep/README.md) | python | Prepare clean, deduplicated, source-grounded documents for downstream RAG. | Python 3.11+; hand-written OpenAI-compatible agent loop (planned) | experimental |
+| [DocPrep](projects/docprep/README.md) | python | Prepare clean, deduplicated, source-grounded documents with guarded provider diagnostics and immutable review bundles for downstream RAG. | Python 3.11+; hand-written typed tool loop; in-process LiteLLM Router | experimental |
 <!-- catalog:end -->
 
 This table is generated from each project's `project.json`; run

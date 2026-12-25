@@ -5,8 +5,8 @@
       "title": "DocPrep",
       "kind": "python",
       "status": "experimental",
-      "summary": "Prepare clean, deduplicated, source-grounded documents for downstream RAG.",
-      "stack": "Python 3.11+; hand-written OpenAI-compatible agent loop (planned)",
+      "summary": "Prepare clean, deduplicated, source-grounded documents with guarded provider diagnostics and immutable review bundles for downstream RAG.",
+      "stack": "Python 3.11+; hand-written typed tool loop; in-process LiteLLM Router",
       "tags": [
         "rag",
         "data-preparation",
@@ -16,7 +16,8 @@
         "setup": "uv sync --locked",
         "lint": "uv run ruff check . && uv run ruff format --check .",
         "typecheck": "uv run basedpyright",
-        "test": "uv run pytest -q"
+        "test": "uv run pytest -q --tb=short",
+        "eval": "uv run docprep probe --env-file .env --allow-hosted"
       },
       "path": "projects/docprep"
     }
