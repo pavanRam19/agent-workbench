@@ -1,0 +1,75 @@
+# Shipped provider defaults. Quotas/prices are assumptions, not verified entitlements.
+default_profile: openrouter_free
+worker_profile: null
+
+profiles:
+  openrouter_free:
+    name: openrouter_free
+    base_url: https://openrouter.ai/api/v1
+    model: auto_free_tools
+    api_key_env: OPENROUTER_API_KEY
+    rpm: 20
+    rpd: 50
+    parallel_tool_calls: true
+    quota_bucket: openrouter
+    # Tried in order; each is rechecked as free and tool-capable before use.
+    free_models:
+      - nvidia/nemotron-3.5-lightning:free
+      - z-ai/glm-5.3:free
+      - prime-intellect/intellect-4:free
+      - particle-ai/particle-1:free
+    timeout: 60
+    max_quota_wait: 65
+  openrouter_paid:
+    name: openrouter_paid
+    base_url: https://openrouter.ai/api/v1
+    model: null
+    api_key_env: OPENROUTER_API_KEY
+    parallel_tool_calls: true
+    free_eligible: false
+    quota_bucket: openrouter
+  groq_free:
+    name: groq_free
+    base_url: https://api.groq.com/openai/v1
+    model: openai/gpt-oss-120b
+    api_key_env: GROQ_API_KEY
+    rpm: 10
+    rpd: 100
+    tpm: 8000
+    parallel_tool_calls: false
+    quota_bucket: groq
+    max_output_tokens: 1024
+    timeout: 60
+    max_quota_wait: 65
+    reasoning_effort: low
+  groq_dev:
+    name: groq_dev
+    base_url: https://api.groq.com/openai/v1
+    model: openai/gpt-oss-120b
+    api_key_env: GROQ_API_KEY
+    parallel_tool_calls: false
+    price_in: 0.33
+    price_out: 0.71
+    free_eligible: false
+    quota_bucket: groq
+  ollama:
+    name: ollama
+    base_url: http://localhost:11434/v1
+    model: null
+    api_key_env: null
+    parallel_tool_calls: true
+    hosted: false
+  llamacpp:
+    name: llamacpp
+    base_url: http://localhost:8080/v1
+    model: null
+    api_key_env: null
+    parallel_tool_calls: true
+    hosted: false
+  lmstudio:
+    name: lmstudio
+    base_url: http://localhost:1234/v1
+    model: null
+    api_key_env: null
+    parallel_tool_calls: true
+    hosted: false

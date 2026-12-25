@@ -1,4 +1,4 @@
-# Configuration draft for future implementation; no runtime loader exists yet.
+# Explicit configuration example, deep-merged over packaged defaults when selected.
 default_profile: openrouter_free
 worker_profile: null
 
@@ -40,18 +40,21 @@ profiles:
     model: null
     api_key_env: null
     parallel_tool_calls: true
+    hosted: false
   llamacpp:
     name: llamacpp
     base_url: http://localhost:8080/v1
     model: null
     api_key_env: null
     parallel_tool_calls: true
+    hosted: false
   lmstudio:
     name: lmstudio
     base_url: http://localhost:1234/v1
     model: null
     api_key_env: null
     parallel_tool_calls: true
+    hosted: false
 
 thresholds:
   min_chars: 200
@@ -61,9 +64,25 @@ thresholds:
   replacement_ratio: 0.01
   alpha_word_ratio: 0.5
 
-chunking:
-  target_tokens: 500
-  overlap_tokens: 50
+chunk_preset: standard
+chunk_presets:
+  small: {target_tokens: 250, overlap_tokens: 25}
+  standard: {target_tokens: 500, overlap_tokens: 50}
+  large: {target_tokens: 800, overlap_tokens: 80}
+
+# Ordered fallback routes. Hosted routes still need per-run permission.
+routes: []
+allow_hosted: false
+copy_raw_quarantine: false
+limits:
+  max_steps: 30
+  max_requests: 30
+  max_tokens: null
+  max_seconds: null
+logging:
+  level: INFO
+  max_bytes: 2097152
+  backup_count: 2
 
 languages: [en]
 topic_list: []
